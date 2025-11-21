@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # ส่วนของ API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mini-facebook-feed-api
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgres://feeduser:feedpass@postgres:5432/feeddb?sslmode=disable
+    depends_on:
+      - postgres
+    networks:
+      - app-network
+
+  # ส่วนของ Database 
+  postgres:
+    image: postgres:16-alpine
+    container_name: mini-facebook-feed-db
+    environment:
+      POSTGRES_USER: feeduser
+      POSTGRES_PASSWORD: feedpass
+      POSTGRES_DB: feeddb
+    ports:
+      - "5432:5432" # เปิดพอร์ต 5432 ให้เครื่องเรา (Localhost) เข้าถึงได้
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql # สำคัญ: สั่งให้สร้างตาราง
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U feeduser -d feeddb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
